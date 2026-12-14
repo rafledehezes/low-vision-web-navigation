@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>한 칸씩 읽기 | 개발 중</title>
+  <!-- 개발 중. 우선 한 페이지 안에서 원하는 글을 고르는 과정부터 실험합니다. -->
+  <!-- 글자를 키워도 마지막 줄까지 읽을 수 있게 카드 높이는 고정하지 않았습니다. -->
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #101b2a;
+      color: #f6f9ff;
+      font: 1.25rem/1.65 system-ui, sans-serif;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+    body.large { font-size: 1.75rem; }
+    body.contrast { background: black; color: white; }
+    main { max-width: 46em; margin: auto; padding: 1em; }
+    h1 { font-size: 1.9em; line-height: 1.3; margin: .4em 0; }
+    h2 { font-size: 1.25em; }
+    .status { color: #94f4df; font-weight: bold; }
+    .controls { display: flex; gap: .75em; flex-wrap: wrap; margin: 1em 0; }
+    button {
+      font: inherit;
+      font-weight: bold;
+      padding: .6em .85em;
+      color: inherit;
+      background: transparent;
+      border: 2px solid currentColor;
+      border-radius: .45em;
+      cursor: pointer;
+      min-height: 52px;
+      flex: 1 1 auto;
+    }
+    button[aria-pressed=true] { background: #94f4df; color: #091922; }
+    button:focus-visible, article:focus { outline: 5px dashed white; outline-offset: 5px; }
+    #items { display: grid; gap: 1em; }
+    #items button { text-align: left; }
+    #items [aria-current=true] { background: #ffdf70; color: #101722; }
+    #items [aria-current=true]::before { content: '▶ '; }
+    article { border-top: 4px solid #94f4df; margin-top: 1.5em; padding: .5em; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="status">개발 중 · 모의 입력</div>
+  <h1>한 칸씩 읽기</h1>
+  <p>화살표 키로 글을 고르고 Enter로 여세요. 목록으로 돌아갈 때는 Esc를 누르세요.</p>
+  <div class="controls">
+    <button id="size" aria-pressed="false">큰 글씨</button>
+    <button id="theme" aria-pressed="false">고대비</button>
+  </div>
+  <section id="list" aria-label="예시 글 목록">
+    <p id="position" role="status"></p>
+    <div id="items"></div>
+    <div class="controls">
+      <button id="prev">이전 글</button>
+      <button id="next">다음 글</button>
+      <button id="open">선택한 글 열기</button>
+    </div>
+  </section>
+  <article id="reader" tabindex="-1" aria-labelledby="title" hidden>
+    <h2 id="title"></h2>
+    <p id="content"></p>
+    <button id="back">목록으로 돌아가기</button>
+  </article>
+  <p>Neuralink의 커서 제어 방식에서 착안한 독립 실험입니다. 실제 장치 연결 없이 키보드와 포인터로 동작합니다.</p>
+</main>
+<script>
+  // 먼저 예시 글 세 개로 이동과 선택을 확인합니다. 외부 페이지 연동은 다음 단계입니다.
+  const articles = [
+    ['도서관 이용 안내', '큰 글자 도서는 1층 안내대 옆에 있습니다. 대출할 책을 안내대로 가져오세요.'],
+    ['마을버스 정류장 변경', '공사 기간에는 정류장이 도서관 정문에서 동쪽 출입구 앞으로 이동합니다.'],
+    ['화면 설정 도움말', '큰 글씨와 고대비를 함께 사용할 수 있습니다. 같은 버튼을 다시 누르면 원래 설정으로 돌아갑니다.']
+  ];
+  const get = id => document.getElementById(id);
+  let current = 0;
+  const buttons = articles.map(([title], index) => {
+    const button = document.createElement('button');
+    button.textContent = title;
+    button.onclick = () => openArticle(index);
+    get('items').append(button);
+    return button;
+  });
+
+  function select(index) {
+    current = (index + buttons.length) % buttons.length;
+    buttons.forEach((button, i) => button.setAttribute('aria-current', String(i === current)));
+    get('position').textContent = (current + 1) + ' / ' + buttons.length + ' · ' + articles[current][0];
+  }
+
+  function openArticle(index) {
+    select(index);
+    const [title, text] = articles[current];
+    get('title').textContent = title;
+    get('content').textContent = text;
+    get('list').hidden = true;
+    get('reader').hidden = false;
+    get('reader').focus();
+  }
+
+  function back() {
+    get('reader').hidden = true;
+    get('list').hidden = false;
+    // 첫 글로 보내면 읽던 위치를 잃기 쉬워서, 방금 열었던 버튼으로 돌아갑니다.
+    buttons[current].focus();
+  }
+
+  // 입력 장치가 달라져도 목록 이동 규칙은 한 곳에서 관리합니다.
+  function move(step) {
+    select(current + step);
+    buttons[current].focus();
+  }
+  get('prev').onclick = () => move(-1);
+  get('next').onclick = () => move(1);
+  get('open').onclick = () => openArticle(current);
+  get('back').onclick = back;
+  for (const [id, className] of [['size', 'large'], ['theme', 'contrast']]) {
+    get(id).onclick = () => {
+      const active = document.body.classList.toggle(className);
+      get(id).setAttribute('aria-pressed', String(active));
+    };
+  }
+  document.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!get('reader').hidden) {
+      if (event.key === 'Escape') back();
+      return;
+    }
+    const steps = {ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1};
+    if (Object.hasOwn(steps, event.key)) {
+      event.preventDefault();
+      move(steps[event.key]);
+    } else if (event.key === 'Enter' && event.target === document.body) {
+      openArticle(current);
+    }
+  });
+  select(0);
+</script>
+</body>
+</html>
