@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>한 칸씩 읽기 | 개발 중</title>
+  <title>한 칸씩 읽기 — 저시력자를 위한 웹 탐색 도구 | 개발 중</title>
   <!-- 개발 중. 우선 한 페이지 안에서 원하는 글을 고르는 과정부터 실험합니다. -->
   <!-- 글자를 키워도 마지막 줄까지 읽을 수 있게 카드 높이는 고정하지 않았습니다. -->
   <style>
@@ -49,6 +49,7 @@
 <main>
   <div class="status">개발 중 · 모의 입력</div>
   <h1>한 칸씩 읽기</h1>
+  <p>저시력자를 위한 웹 탐색 도구</p>
   <p>화살표 키로 글을 고르고 Enter로 여세요. 목록으로 돌아갈 때는 Esc를 누르세요.</p>
   <div class="controls">
     <button id="size" aria-pressed="false">큰 글씨</button>
@@ -82,6 +83,8 @@
   const buttons = articles.map(([title], index) => {
     const button = document.createElement('button');
     button.textContent = title;
+    // Tab으로 옮겼을 때도 노란 표시와 실제 초점이 같은 글을 가리켜야 합니다.
+    button.onfocus = () => select(index);
     button.onclick = () => openArticle(index);
     get('items').append(button);
     return button;
